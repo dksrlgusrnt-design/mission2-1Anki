@@ -1,0 +1,142 @@
+import csv
+from pathlib import Path
+
+from budget_app.models import Transaction, Category, Budget
+
+
+class TransactionRepository:
+    def __init__(self, data_dir="data"):
+        self.data_dir = Path(data_dir)
+        self.data_dir.mkdir(parents=True, exist_ok=True)
+
+        self.file_path = self.data_dir / "transactions.csv"
+
+        if not self.file_path.exists():
+            self.file_path.touch()
+
+    def save(self, transaction):
+        file_exists = self.file_path.stat().st_size > 0
+
+        with self.file_path.open("a", newline="", encoding="utf-8-sig") as file:
+            fieldnames = [
+                "id",
+                "type",
+                "date",
+                "amount",
+                "category",
+                "memo",
+                "tags",
+            ]
+
+            writer = csv.DictWriter(file, fieldnames=fieldnames)
+
+            if not file_exists:
+                writer.writeheader()
+
+            writer.writerow({
+                "id": transaction.id,
+                "type": transaction.type,
+                "date": transaction.date,
+                "amount": transaction.amount,
+                "category": transaction.category,
+                "memo": transaction.memo,
+                "tags": ",".join(transaction.tags),
+            })
+
+    def load(self):
+        if not self.file_path.exists() or self.file_path.stat().st_size == 0:
+            return
+
+        with self.file_path.open("r", newline="", encoding="utf-8-sig") as file:
+            reader = csv.DictReader(file)
+
+            for row in reader:
+                yield Transaction(
+                    id=row["id"],
+                    type=row["type"],
+                    date=row["date"],
+                    amount=int(row["amount"]),
+                    category=row["category"],
+                    memo=row["memo"],
+                    tags=row["tags"].split(",") if row["tags"] else [],
+                )
+
+                from budget_app.models import Category
+
+class CategoryRepository:
+    def __init__(self, data_dir="data"):
+        self.data_dir = Path(data_dir)
+        self.data_dir.mkdir(parents=True, exist_ok=True)
+
+        self.file_path = self.data_dir / "categories.csv"
+
+        if not self.file_path.exists():
+            self.file_path.touch()
+
+    def save(self, category):
+        file_exists = self.file_path.stat().st_size > 0
+
+        with self.file_path.open("a", newline="", encoding="utf-8-sig") as file:
+            fieldnames = ["name"]
+
+            writer = csv.DictWriter(file, fieldnames=fieldnames)
+
+            if not file_exists:
+                writer.writeheader()
+
+            writer.writerow({
+                "name": category.name
+            })
+
+    def load(self):
+        if not self.file_path.exists() or self.file_path.stat().st_size == 0:
+            return
+
+        with self.file_path.open("r", newline="", encoding="utf-8-sig") as file:
+            reader = csv.DictReader(file)
+
+            for row in reader:
+                yield Category(
+                    name=row["name"]
+                )
+                from budget_app.models import Budget
+
+
+class BudgetRepository:
+    def __init__(self, data_dir="data"):
+        self.data_dir = Path(data_dir)
+        self.data_dir.mkdir(parents=True, exist_ok=True)
+
+        self.file_path = self.data_dir / "budgets.csv"
+
+        if not self.file_path.exists():
+            self.file_path.touch()
+
+    def save(self, budget):
+        file_exists = self.file_path.stat().st_size > 0
+
+        with self.file_path.open("a", newline="", encoding="utf-8-sig") as file:
+            fieldnames = ["month", "amount"]
+
+            writer = csv.DictWriter(file, fieldnames=fieldnames)
+
+            if not file_exists:
+                writer.writeheader()
+
+            writer.writerow({
+                "month": budget.month,
+                "amount": budget.amount
+            })
+
+    def load(self):
+        if not self.file_path.exists() or self.file_path.stat().st_size == 0:
+            return
+
+        with self.file_path.open("r", newline="", encoding="utf-8-sig") as file:
+            reader = csv.DictReader(file)
+
+            for row in reader:
+                yield Budget(
+                    month=row["month"],
+                    amount=int(row["amount"])
+                )
