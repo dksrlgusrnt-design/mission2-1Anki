@@ -60,8 +60,38 @@ class TransactionRepository:
                     memo=row["memo"],
                     tags=row["tags"].split(",") if row["tags"] else [],
                 )
+    def save_all(self, transactions):
+        # 임시 파일에 전체 거래 데이터 저장
+        temp_path = self.file_path.with_suffix(".csv.tmp")
 
-                from budget_app.models import Category
+        with temp_path.open("w", newline="", encoding="utf-8-sig") as file:
+            fieldnames = [
+                "id",
+                "type",
+                "date",
+                "amount",
+                "category",
+                "memo",
+                "tags",
+            ]
+
+            writer = csv.DictWriter(file, fieldnames=fieldnames)
+            writer.writeheader()
+
+            for transaction in transactions:
+                writer.writerow({
+                    "id": transaction.id,
+                    "type": transaction.type,
+                    "date": transaction.date,
+                    "amount": transaction.amount,
+                    "category": transaction.category,
+                    "memo": transaction.memo,
+                    "tags": ",".join(transaction.tags),
+                })
+
+        # 저장 완료 후 기존 CSV 파일 교체
+        temp_path.replace(self.file_path)
+
 
 class CategoryRepository:
     def __init__(self, data_dir="data"):
@@ -99,7 +129,31 @@ class CategoryRepository:
                 yield Category(
                     name=row["name"]
                 )
-                from budget_app.models import Budget
+
+    def save_all(self, categories):
+        # 임시 파일 경로 생성
+        temp_path = self.file_path.with_suffix(".csv.tmp")
+
+        # 전체 카테고리를 임시 파일에 저장
+        with temp_path.open(
+            "w", newline="", encoding="utf-8-sig"
+        ) as file:
+
+            fieldnames = ["name"]
+
+            writer = csv.DictWriter(
+                file, fieldnames=fieldnames
+            )
+
+            writer.writeheader()
+
+            for category in categories:
+                writer.writerow({
+                    "name": category.name
+                })
+
+        # 저장 완료 후 기존 CSV 파일 교체
+        temp_path.replace(self.file_path)
 
 
 class BudgetRepository:
@@ -140,3 +194,29 @@ class BudgetRepository:
                     month=row["month"],
                     amount=int(row["amount"])
                 )
+
+    def save_all(self, budgets):
+        # 임시 파일 경로 생성
+        temp_path = self.file_path.with_suffix(".csv.tmp")
+
+        # 전체 예산 데이터를 임시 파일에 저장
+        with temp_path.open(
+            "w", newline="", encoding="utf-8-sig"
+        ) as file:
+
+            fieldnames = ["month", "amount"]
+
+            writer = csv.DictWriter(
+                file, fieldnames=fieldnames
+            )
+
+            writer.writeheader()
+
+            for budget in budgets:
+                writer.writerow({
+                    "month": budget.month,
+                    "amount": budget.amount
+                })
+
+        # 저장 완료 후 기존 CSV 파일 교체
+        temp_path.replace(self.file_path)
