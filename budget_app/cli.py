@@ -1,4 +1,8 @@
 import argparse
+import sys
+from collections.abc import Iterable
+
+from budget_app.models import Transaction
 
 from budget_app.decorators import handle_errors
 from budget_app.services import (
@@ -8,8 +12,19 @@ from budget_app.services import (
 )
 
 
+DEFAULT_LIMIT = 20
+
+
+class BudgetArgumentParser(argparse.ArgumentParser):
+    """명령어 입력 오류에도 해결 방법을 함께 제공한다."""
+
+    def error(self, message: str) -> None:
+        self.print_usage(file=sys.stderr)
+        self.exit(2, f"오류: {message}\n해결 방법: --help로 명령어 사용법을 확인해 주세요.\n")
+
+
 # 양의 정수 검증
-def positive_int(value):
+def positive_int(value: str) -> int:
     try:
         number = int(value)
     except ValueError:
@@ -26,7 +41,7 @@ def positive_int(value):
 
 
 # 태그 문자열을 리스트로 변환
-def parse_tags(value):
+def parse_tags(value: str) -> list[str]:
     return [
         tag.strip()
         for tag in value.split(",")
@@ -35,8 +50,8 @@ def parse_tags(value):
 
 
 # CLI 명령어 및 옵션 정의
-def build_parser():
-    parser = argparse.ArgumentParser(
+def build_parser() -> argparse.ArgumentParser:
+    parser = BudgetArgumentParser(
         prog="python3 -m budget_app",
         description="Anki의 나만의 용돈 기입장 프로그램"
     )
@@ -57,8 +72,8 @@ def build_parser():
         "list", help="거래 목록 조회"
     )
     list_parser.add_argument(
-        "--limit", type=positive_int,
-        help="최대 조회 건수"
+        "--limit", type=positive_int, default=DEFAULT_LIMIT,
+        help=f"최대 조회 건수 (기본값: {DEFAULT_LIMIT})"
     )
     list_parser.set_defaults(handler=handle_list)
 
@@ -160,7 +175,7 @@ def build_parser():
         "add", help="카테고리 추가"
     )
     category_add.add_argument(
-        "--name", required=True, help="카테고리 이름"
+        "--name", help="카테고리 이름 (생략 시 대화형 입력)"
     )
     category_add.set_defaults(handler=handle_category_add)
 
@@ -173,7 +188,7 @@ def build_parser():
         "remove", help="카테고리 삭제"
     )
     category_remove.add_argument(
-        "--name", required=True, help="카테고리 이름"
+        "--name", help="카테고리 이름 (생략 시 대화형 입력)"
     )
     category_remove.set_defaults(handler=handle_category_remove)
 
@@ -233,7 +248,7 @@ def build_parser():
 
 
 # 거래 한 건 출력
-def print_transaction(transaction):
+def print_transaction(transaction: Transaction) -> None:
     transaction_type = (
         "수입" if transaction.type == "income"
         else "지출"
@@ -253,7 +268,7 @@ def print_transaction(transaction):
 
 
 # 거래 목록 공통 출력
-def print_transactions(transactions):
+def print_transactions(transactions: Iterable[Transaction]) -> None:
     count = 0
 
     for transaction in transactions:
@@ -267,7 +282,7 @@ def print_transactions(transactions):
 
 
 # 거래 목록 조회
-def handle_list(args):
+def handle_list(args: argparse.Namespace) -> None:
     service = TransactionService(args.data_dir)
 
     print("===== 거래 목록 =====")
@@ -278,7 +293,7 @@ def handle_list(args):
 
 
 # 거래 추가
-def handle_add(args):
+def handle_add(args: argparse.Namespace) -> None:
     service = TransactionService(args.data_dir)
     category_service = CategoryService(args.data_dir)
 
@@ -290,7 +305,7 @@ def handle_add(args):
     if not categories:
         raise ValueError(
             "등록된 카테고리가 없습니다. "
-            "category add --name 명령어로 먼저 등록해 주세요."
+            "category add 명령어로 먼저 등록해 주세요."
         )
 
     print("===== 거래 추가 =====")
@@ -339,7 +354,7 @@ def handle_add(args):
 
 
 # 거래 수정
-def handle_update(args):
+def handle_update(args: argparse.Namespace) -> None:
     service = TransactionService(args.data_dir)
 
     changes = {}
@@ -369,7 +384,7 @@ def handle_update(args):
 
 
 # 거래 삭제
-def handle_delete(args):
+def handle_delete(args: argparse.Namespace) -> None:
     service = TransactionService(args.data_dir)
 
     transaction = service.delete_transaction(args.id)
@@ -379,7 +394,7 @@ def handle_delete(args):
 
 
 # 거래 검색
-def handle_search(args):
+def handle_search(args: argparse.Namespace) -> None:
     service = TransactionService(args.data_dir)
 
     transactions = service.search_transactions(
@@ -396,7 +411,7 @@ def handle_search(args):
 
 
 # 월별 통계
-def handle_summary(args):
+def handle_summary(args: argparse.Namespace) -> None:
     service = TransactionService(args.data_dir)
 
     result = service.monthly_summary(
@@ -438,16 +453,17 @@ def handle_summary(args):
 
 
 # 카테고리 추가
-def handle_category_add(args):
+def handle_category_add(args: argparse.Namespace) -> None:
     service = CategoryService(args.data_dir)
 
-    category = service.add_category(args.name)
+    name = args.name if args.name is not None else input("카테고리명: ")
+    category = service.add_category(name)
 
     print(f"카테고리 등록 완료: {category.name}")
 
 
 # 카테고리 조회
-def handle_category_list(args):
+def handle_category_list(args: argparse.Namespace) -> None:
     service = CategoryService(args.data_dir)
 
     print("===== 카테고리 목록 =====")
@@ -465,16 +481,17 @@ def handle_category_list(args):
 
 
 # 카테고리 삭제
-def handle_category_remove(args):
+def handle_category_remove(args: argparse.Namespace) -> None:
     service = CategoryService(args.data_dir)
 
-    category = service.remove_category(args.name)
+    name = args.name if args.name is not None else input("삭제할 카테고리명: ")
+    category = service.remove_category(name)
 
     print(f"카테고리 삭제 완료: {category.name}")
 
 
 # 월별 예산 설정
-def handle_budget_set(args):
+def handle_budget_set(args: argparse.Namespace) -> None:
     service = BudgetService(args.data_dir)
 
     budget = service.set_budget(
@@ -487,7 +504,7 @@ def handle_budget_set(args):
 
 
 # CSV 가져오기
-def handle_import(args):
+def handle_import(args: argparse.Namespace) -> None:
     service = TransactionService(args.data_dir)
 
     count = service.import_transactions(
@@ -498,7 +515,7 @@ def handle_import(args):
 
 
 # CSV 내보내기
-def handle_export(args):
+def handle_export(args: argparse.Namespace) -> None:
     service = TransactionService(args.data_dir)
 
     count = service.export_transactions(
@@ -514,7 +531,7 @@ def handle_export(args):
 
 # 프로그램 메인 실행 함수
 @handle_errors
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
 
     args = parser.parse_args(argv)

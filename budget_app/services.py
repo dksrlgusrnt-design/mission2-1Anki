@@ -2,6 +2,8 @@ import csv
 from pathlib import Path
 from datetime import datetime
 from calendar import monthrange
+from collections.abc import Iterator
+from typing import Any, TypedDict
 
 from budget_app.models import Transaction, Category, Budget
 from budget_app.repository import (
@@ -11,13 +13,29 @@ from budget_app.repository import (
 )
 
 
+class MonthlySummary(TypedDict):
+    month: str
+    total_income: int
+    total_expense: int
+    balance: int
+    transaction_count: int
+    top_categories: list[tuple[str, int]]
+    budget_amount: int | None
+    budget_usage_rate: float | None
+    budget_remaining: int | None
+    budget_exceeded: bool | None
+
+
 class TransactionService:
-    def __init__(self, data_dir="data"):
+    def __init__(self, data_dir: str | Path = "data") -> None:
         self.transaction_repo = TransactionRepository(data_dir)
         self.category_repo = CategoryRepository(data_dir)
         self.budget_service = BudgetService(data_dir)
 
-    def add_transaction(self, transaction_type, date, amount, category, memo="", tags=None):
+    def add_transaction(
+        self, transaction_type: str, date: str, amount: int, category: str,
+        memo: str = "", tags: list[str] | None = None
+    ) -> Transaction:
         # 등록된 카테고리 확인
         categories = list(self.category_repo.load())
         category_names = [item.name for item in categories]
@@ -54,24 +72,13 @@ class TransactionService:
 
         return transaction
 
-    def list_transactions(self, limit=None):
-        # 저장된 거래 불러오기
-        transactions = self.transaction_repo.load()
+    def list_transactions(self, limit: int | None = None) -> Iterator[Transaction]:
+        # 전체 CSV를 작은 묶음으로 정렬하고 최신순으로 하나씩 반환
+        from budget_app.streaming import latest_transactions
 
-        # 날짜와 거래 ID를 기준으로 최신순 정렬
-        sorted_transactions = sorted(
-            transactions,
-            key=lambda item: (item.date, item.id),
-            reverse=True
-        )
+        yield from latest_transactions(self.transaction_repo.load(), limit)
 
-        # 거래를 하나씩 반환
-        for index, transaction in enumerate(sorted_transactions):
-            if limit is not None and index >= limit:
-                break
-
-            yield transaction
-    def update_transaction(self, transaction_id, **changes):
+    def update_transaction(self, transaction_id: str, **changes: Any) -> Transaction:
         # 기존 거래 전체 불러오기
         transactions = list(self.transaction_repo.load())
 
@@ -108,7 +115,7 @@ class TransactionService:
 
         raise ValueError(f"거래를 찾을 수 없습니다: {transaction_id}")
 
-    def delete_transaction(self, transaction_id):
+    def delete_transaction(self, transaction_id: str) -> Transaction:
         # 기존 거래 전체 불러오기
         transactions = list(self.transaction_repo.load())
 
@@ -128,13 +135,13 @@ class TransactionService:
 
     def search_transactions(
         self,
-        from_date=None,
-        to_date=None,
-        category=None,
-        transaction_type=None,
-        q=None,
-        tag=None
-    ):
+        from_date: str | None = None,
+        to_date: str | None = None,
+        category: str | None = None,
+        transaction_type: str | None = None,
+        q: str | None = None,
+        tag: str | None = None
+    ) -> Iterator[Transaction]:
         # 검색 날짜 유효성 검사
         for date_value in (from_date, to_date):
             if date_value is not None:
@@ -191,7 +198,7 @@ class TransactionService:
             # 모든 검색 조건을 충족하는 거래 반환
             yield transaction
 
-    def monthly_summary(self, month, top=5):
+    def monthly_summary(self, month: str, top: int = 5) -> MonthlySummary:
         # 월 형식 유효성 검사
         try:
             parsed_month = datetime.strptime(month, "%Y-%m")
@@ -203,7 +210,7 @@ class TransactionService:
             raise ValueError("조회 월은 YYYY-MM 형식이어야 합니다.")
 
         # TOP N 입력값 검사
-        if not isinstance(top, int) or top <= 0:
+        if type(top) is not int or top <= 0:
             raise ValueError("TOP N은 1 이상의 정수여야 합니다.")
 
         # 통계 계산에 사용할 변수 초기화
@@ -286,7 +293,7 @@ class TransactionService:
 
 
 
-    def import_transactions(self, csv_path):
+    def import_transactions(self, csv_path: str | Path) -> int:
         # 가져올 CSV 파일 경로 설정
         csv_path = Path(csv_path)
 
@@ -432,11 +439,11 @@ class TransactionService:
 
     def export_transactions(
         self,
-        csv_path,
-        month=None,
-        from_date=None,
-        to_date=None
-    ):
+        csv_path: str | Path,
+        month: str | None = None,
+        from_date: str | None = None,
+        to_date: str | None = None
+    ) -> int:
         # 월별 조건과 기간별 조건의 동시 사용 방지
         if month is not None and (
             from_date is not None or to_date is not None
@@ -572,11 +579,11 @@ class TransactionService:
 
 
 class CategoryService:
-    def __init__(self, data_dir="data"):
+    def __init__(self, data_dir: str | Path = "data") -> None:
         self.category_repo = CategoryRepository(data_dir)
         self.transaction_repo = TransactionRepository(data_dir)
 
-    def add_category(self, name):
+    def add_category(self, name: str) -> Category:
         # 카테고리 이름의 앞뒤 공백 제거
         name = name.strip()
 
@@ -599,11 +606,11 @@ class CategoryService:
 
         return category
 
-    def list_categories(self):
+    def list_categories(self) -> Iterator[Category]:
         # 등록된 카테고리를 하나씩 반환
         yield from self.category_repo.load()
 
-    def remove_category(self, name):
+    def remove_category(self, name: str) -> Category:
         # 카테고리 이름의 앞뒤 공백 제거
         name = name.strip()
 
@@ -635,10 +642,10 @@ class CategoryService:
 
 
 class BudgetService:
-    def __init__(self, data_dir="data"):
+    def __init__(self, data_dir: str | Path = "data") -> None:
         self.budget_repo = BudgetRepository(data_dir)
 
-    def set_budget(self, month, amount):
+    def set_budget(self, month: str, amount: int) -> Budget:
         # 예산 금액 자료형 검사
         if type(amount) is not int or amount <= 0:
             raise ValueError(
@@ -665,7 +672,7 @@ class BudgetService:
 
         return budget
 
-    def get_budget(self, month):
+    def get_budget(self, month: str) -> Budget | None:
         # 조회 월 형식 검사
         try:
             parsed_month = datetime.strptime(month, "%Y-%m")
@@ -686,6 +693,6 @@ class BudgetService:
         # 등록된 예산이 없는 경우
         return None
 
-    def list_budgets(self):
+    def list_budgets(self) -> Iterator[Budget]:
         # 전체 예산을 하나씩 반환
         yield from self.budget_repo.load()

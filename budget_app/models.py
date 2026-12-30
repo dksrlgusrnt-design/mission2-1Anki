@@ -1,3 +1,4 @@
+import re
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -12,7 +13,10 @@ class Transaction:
     memo: str = ""
     tags: list[str] = field(default_factory=list)
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
+        if not re.fullmatch(r"TX-[0-9]{6,}", self.id):
+            raise ValueError("거래 ID는 TX- 뒤에 숫자 6자리 이상이어야 합니다.")
+
         # 거래 유형 검사
         if self.type not in ("income", "expense"):
             raise ValueError("거래 유형은 income 또는 expense만 가능합니다.")
@@ -28,7 +32,7 @@ class Transaction:
             raise ValueError("날짜는 올바른 YYYY-MM-DD 형식이어야 합니다.")
 
         # 금액 검사
-        if self.amount <= 0:
+        if type(self.amount) is not int or self.amount <= 0:
             raise ValueError("금액은 0보다 큰 양수여야 합니다.")
 
 
@@ -36,7 +40,7 @@ class Transaction:
 class Category:
     name: str
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if not self.name.strip():
             raise ValueError("카테고리 이름은 비워둘 수 없습니다.")
 
@@ -46,7 +50,7 @@ class Budget:
     month: str
     amount: int
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         try:
             parsed_month = datetime.strptime(self.month, "%Y-%m")
 
@@ -56,5 +60,5 @@ class Budget:
         except ValueError:
             raise ValueError("예산 월은 YYYY-MM 형식이어야 합니다.")
 
-        if self.amount <= 0:
+        if type(self.amount) is not int or self.amount <= 0:
             raise ValueError("예산 금액은 0보다 커야 합니다.")

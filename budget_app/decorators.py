@@ -2,13 +2,17 @@ import csv
 import sys
 
 from functools import wraps
+from collections.abc import Callable
+from typing import ParamSpec
+
+P = ParamSpec("P")
 
 
-def handle_errors(func):
+def handle_errors(func: Callable[P, int | None]) -> Callable[P, int]:
     """CLI 실행 중 발생하는 공통 오류를 처리하는 데코레이터."""
 
     @wraps(func)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: P.args, **kwargs: P.kwargs) -> int:
 
         try:
             result = func(*args, **kwargs)

@@ -1,0 +1,25 @@
+test_01_add_and_persist (test_cli.MissionTests.test_01_add_and_persist) ... ok
+test_02_list_latest_limit (test_cli.MissionTests.test_02_list_latest_limit) ... ok
+test_03_search_all_filters (test_cli.MissionTests.test_03_search_all_filters) ... ok
+test_04_summary_top (test_cli.MissionTests.test_04_summary_top) ... ok
+test_05_budget_over (test_cli.MissionTests.test_05_budget_over) ... ok
+test_06_category_management (test_cli.MissionTests.test_06_category_management) ... ok
+test_07_update (test_cli.MissionTests.test_07_update) ... ok
+test_08_delete (test_cli.MissionTests.test_08_delete) ... ok
+test_09_import_export (test_cli.MissionTests.test_09_import_export) ... ok
+test_10_three_csv_files (test_cli.MissionTests.test_10_three_csv_files) ... ok
+test_bad_import_atomic (test_cli.MissionTests.test_bad_import_atomic) ... ok
+test_default_list_limit_and_unlimited_search (test_cli.MissionTests.test_default_list_limit_and_unlimited_search) ... ok
+test_empty_month (test_cli.MissionTests.test_empty_month) ... ok
+test_export_protects_source (test_cli.MissionTests.test_export_protects_source) ... ok
+test_help (test_cli.MissionTests.test_help) ... ok
+test_interactive_category_and_empty_store (test_cli.MissionTests.test_interactive_category_and_empty_store) ... ok
+test_invalid_input_preserves_data (test_cli.MissionTests.test_invalid_input_preserves_data) ... ok
+test_malformed_stored_csv (test_cli.MissionTests.test_malformed_stored_csv) ... ok
+test_option_error_hint (test_cli.MissionTests.test_option_error_hint) ... ok
+test_chunk_merge_and_limit (test_cli.StreamingTests.test_chunk_merge_and_limit) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 14.182s
+
+OK
